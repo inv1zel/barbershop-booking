@@ -54,13 +54,32 @@ dialog svg path{animation-delay:.7s;animation-duration:.35s}
 #mine{border:2px solid var(--blue);border-radius:10px;padding:16px;margin-bottom:18px}
 #mine .row{justify-content:flex-start;margin-top:12px}
 @media(prefers-reduced-motion:reduce){dialog[open],dialog svg *{animation:none;stroke-dashoffset:0}}
+li b,header button{white-space:nowrap}
+header{gap:10px}
+header strong{line-height:1.25}
+input,select{min-width:0;min-height:48px}
+input[type=date]{-webkit-appearance:none;appearance:none}
+@media(max-width:480px){
+  body{font-size:16px}
+  .wrap{padding-left:16px;padding-right:16px}
+  header button{padding:8px 10px;font-size:.9rem}
+  h1{margin-top:28px}
+  h2{margin-top:44px}
+  li{gap:10px}
+  li button{min-width:112px;padding:10px 8px;font-size:.9rem}
+  .tabs button{flex:1}
+  .btn.main{display:block;text-align:center}
+  #bar{padding-left:16px;padding-right:16px;font-size:.9rem}
+  #go{flex:none;padding:10px 12px}
+}
+@media(max-width:359px){li{gap:8px}li button{min-width:0}}
 </style>
 </head>
 <body>
 <div class="pole"></div>
 <header class="wrap">
   <strong>Барбершоп «Артём»</strong>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="main" id="myBtn" hidden>Моя запись</button><button id="theme">Тёмная тема</button></div>
+  <div style="display:flex;gap:8px;flex:none"><button class="main" id="myBtn" hidden>Моя запись</button><button id="theme"></button></div>
 </header>
 <main class="wrap">
   <h1>Стрижём мужчин и женщин</h1>
@@ -256,7 +275,8 @@ $("ok").onclose = () => save(booking);
 save(booking);
 function theme(dark) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $("theme").textContent = dark ? "Светлая тема" : "Тёмная тема";
+  $("theme").textContent = dark ? "☀️" : "🌙";
+  $("theme").setAttribute("aria-label", dark ? "Светлая тема" : "Тёмная тема");
 }
 $("theme").onclick = () => theme(document.documentElement.dataset.theme !== "dark");
 theme(matchMedia("(prefers-color-scheme: dark)").matches);
