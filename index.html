@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Барбершоп «Артём»: запись на стрижку</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#121212;--muted:#5f5f66;--line:#dcdce0;--red:#c8262c;--blue:#1d46b8}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101012;--fg:#f4f4f2;--muted:#a5a5ad;--line:#303036;--red:#ff5a5f;--blue:#6f92ff}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:17px/1.55 "Golos Text",system-ui,sans-serif}
+.pole{height:14px;background:repeating-linear-gradient(115deg,var(--red) 0 22px,var(--bg) 22px 44px,var(--blue) 44px 66px,var(--bg) 66px 88px)}
+.wrap{max-width:760px;margin:auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:20px;padding-bottom:20px}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2rem,8vw,3.8rem);font-weight:800;margin:48px 0 16px}
+h2{font-size:1.4rem;font-weight:500;margin:64px 0 18px}
+p{color:var(--muted);max-width:56ch}
+button,.btn,input,select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--fg);border-radius:6px;padding:10px 16px}
+button,.btn{cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+.main,[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+li{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;padding:0}
+li span{flex:1}
+li small{display:block;color:var(--muted)}
+form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:grid;gap:6px;font-weight:600}
+input,select{width:100%;border-width:1px}
+form .main,#done{grid-column:1/-1}
+#done{color:var(--fg);font-weight:600}
+li button{min-width:136px}
+li button.on{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button:active{transform:scale(.94)}
+button:disabled{opacity:.35;cursor:default}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--fg)}
+#bar[hidden]{display:none}
+footer{padding:64px 20px 120px;color:var(--muted)}
+dialog{margin:auto;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:14px;padding:28px 24px;width:min(360px,92vw);text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog[open]{animation:up .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes up{from{opacity:0;transform:translateY(40px) scale(.9)}}
+dialog svg{width:96px;fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+dialog svg *{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s .2s forwards}
+dialog svg path{animation-delay:.7s;animation-duration:.35s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+#mine{border:2px solid var(--blue);border-radius:10px;padding:16px;margin-bottom:18px}
+#mine .row{justify-content:flex-start;margin-top:12px}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog svg *{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="pole"></div>
+<header class="wrap">
+  <strong>Барбершоп «Артём»</strong>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="main" id="myBtn" hidden>Моя запись</button><button id="theme">Тёмная тема</button></div>
+</header>
+<main class="wrap">
+  <h1>Стрижём мужчин и женщин</h1>
+  <p>Выберите стрижку, мастера, удобный день и время.</p>
+  <p style="margin-top:24px"><a class="btn main" href="#book">Записаться</a></p>
+
+  <h2>Стрижки и цены</h2>
+  <div class="tabs">
+    <button data-g="m" aria-pressed="true">Мужские</button>
+    <button data-g="w" aria-pressed="false">Женские</button>
+  </div>
+  <ul id="list"></ul>
+
+  <h2>Мастера</h2>
+  <ul id="team"></ul>
+
+  <h2 id="book">Запись</h2>
+  <form id="form">
+    <label>Стрижка<select id="service" required></select></label>
+    <label>Мастер<select id="master" required></select></label>
+    <label>Дата<input type="date" id="date" required></label>
+    <label>Время<select id="time" required></select></label>
+    <label>Имя<input id="name" required autocomplete="name"></label>
+    <label>Телефон<input type="tel" id="phone" required autocomplete="tel" pattern="[0-9+\s\(\)\-]{7,}"></label>
+    <button class="main" id="send">Записаться</button>
+    <p id="done" role="status"></p>
+  </form>
+</main>
+<footer class="wrap">Ежедневно с 10:00 до 20:00. Демонстрационный сайт: заявки никуда не отправляются.</footer>
+<dialog id="ok" aria-labelledby="oktitle">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" pathLength="1"/><path d="M19 33l9 9 18-19" pathLength="1"/></svg>
+  <h2 id="oktitle" style="margin:14px 0 8px"></h2><p id="oktext" style="margin:auto"></p>
+  <p style="margin:8px auto 0;font-size:.85rem">Это демо, заявка не отправлена.</p>
+  <div class="row"><button class="main" id="close">Готово</button><button data-act="move">Перенести</button><button data-act="cancel">Отменить запись</button></div>
+</dialog>
+<dialog id="my" aria-labelledby="mytitle">
+  <h2 id="mytitle" style="margin:0 0 8px">Моя запись</h2><p id="info" style="margin:auto"></p>
+  <div style="display:grid;gap:12px;margin-top:18px;text-align:left">
+    <label>Новая дата<input type="date" id="newDate"></label>
+    <label>Новое время<select id="newTime"></select></label>
+  </div>
+  <div class="row"><button class="main" id="moveBtn">Перенести</button><button data-act="cancel">Отменить запись</button><button id="myClose">Закрыть</button></div>
+</dialog>
+<div id="bar" hidden><span id="picked" aria-live="polite"></span><button class="main" id="go"></button></div>
+<script>
+// Услуги: название, минуты, цена. Меняйте здесь.
+const CUR = "₽";
+const S = {
+  m: [["Классическая",45,1500],["Фейд",60,1800],["Под машинку",30,900],["Стрижка и борода",75,2500]],
+  w: [["Каре",60,2200],["Каскад",60,2400],["Пикси",60,2300],["Подравнивание кончиков",30,1000]]
+};
+// Мастера: имя, стаж, что стрижёт (m, w).
+const M = [["Артём","8 лет","m"],["Марина","6 лет","mw"],["Денис","4 года","m"]];
+const $ = id => document.getElementById(id);
+for (const [g, label] of [["m","Мужские"],["w","Женские"]]) {
+  const group = document.createElement("optgroup");
+  group.label = label;
+  S[g].forEach(([n,,p]) => group.append(new Option(`${n}, ${p} ${CUR}`, n)));
+  $("service").append(group);
+}
+$("service").prepend(new Option("Выберите стрижку", "", true, true));
+$("master").add(new Option("Выберите мастера", ""));
+const does = g => g === "mw" ? "мужские и женские стрижки" : "мужские стрижки";
+$("team").innerHTML = M.map(([n,e,g]) =>
+  `<li><span>${n}<small>Стаж ${e}, ${does(g)}</small></span><button data-m="${n}">Выбрать</button></li>`).join("");
+// В списке только те мастера, кто делает выбранную стрижку.
+function masters() {
+  const v = $("service").value;
+  const g = S.w.some(x => x[0] === v) ? "w" : "m";
+  const cur = $("master").value;
+  const fit = M.filter(x => !v || x[2].includes(g)).map(x => x[0]);
+  $("master").replaceChildren(new Option("Выберите мастера", ""), ...fit.map(n => new Option(n)));
+  if (fit.includes(cur)) $("master").value = cur;
+  mark();
+}
+// Подсвечивает выбранное и показывает нижнюю панель.
+function mark() {
+  const v = $("service").value, m = $("master").value;
+  const fit = [...$("master").options].map(o => o.value);
+  document.querySelectorAll("li button").forEach(b => {
+    const on = b.dataset.s ? b.dataset.s === v : b.dataset.m === m;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.disabled = !!b.dataset.m && !fit.includes(b.dataset.m);
+    b.textContent = on ? "✓ Выбрано" : b.disabled ? "Не стрижёт" : "Выбрать";
+  });
+  $("picked").textContent = `${v || "Стрижка не выбрана"}, ${m ? "мастер " + m : "мастер не выбран"}`;
+  $("go").textContent = !v ? "Выбрать стрижку" : !m ? "Выбрать мастера" : "К записи";
+}
+let audio;
+function feedback(el) {
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  navigator.vibrate?.(40);
+  try {
+    audio ||= new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(.15, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .15);
+    o.connect(g).connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + .15);
+  } catch {}
+}
+function pick(id, value, btn) {
+  $(id).value = value;
+  masters();
+  $("bar").hidden = false;
+  $("done").textContent = "";
+  feedback(btn);
+}
+$("service").onchange = masters;
+$("master").onchange = mark;
+$("list").onclick = e => { if (e.target.dataset.s) pick("service", e.target.dataset.s, e.target); };
+$("team").onclick = e => { if (e.target.dataset.m) pick("master", e.target.dataset.m, e.target); };
+$("go").onclick = () => {
+  const to = !$("service").value ? "list" : !$("master").value ? "team" : "form";
+  $(to).scrollIntoView({block:"center"});
+};
+function show(g) {
+  $("list").innerHTML = S[g].map(([n,t,p]) =>
+    `<li><span>${n}<small>${t} мин</small></span><b>${p} ${CUR}</b><button data-s="${n}">Выбрать</button></li>`).join("");
+  document.querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === g));
+  mark();
+}
+document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => show(b.dataset.g));
+const now = new Date();
+const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+$("date").min = $("date").value = today;
+function times(d = "date", t = "time") {
+  const n = new Date();
+  const free = [];
+  for (let h = 10; h < 20; h++)
+    if ($(d).value !== today || h > n.getHours()) free.push(`${h}:00`);
+  $(t).replaceChildren(...(free.length ? free.map(t => new Option(t)) : [new Option("На этот день времени нет", "")]));
+}
+$("date").onchange = () => times();
+let booking = null;
+try { booking = JSON.parse(localStorage.getItem("booking")); } catch {}
+if (booking && booking.date < today) booking = null;
+const info = b => `${b.service}, мастер ${b.master}, ${b.date.split("-").reverse().join(".")} в ${b.time}`;
+function save(b) {
+  booking = b;
+  try { b ? localStorage.setItem("booking", JSON.stringify(b)) : localStorage.removeItem("booking"); } catch {}
+  $("myBtn").hidden = !b;
+  $("info").textContent = b ? info(b) : "";
+  $("send").textContent = b ? "Заменить запись" : "Записаться";
+  document.querySelectorAll('[data-act=cancel]').forEach(x => { x.textContent = "Отменить запись"; delete x.dataset.sure; });
+}
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const moved = !!booking;
+  save(Object.fromEntries(["service","master","date","time","name","phone"].map(k => [k, $(k).value])));
+  $("done").textContent = "";
+  $("bar").hidden = true;
+  $("oktitle").textContent = moved ? "Запись заменена" : "Вы записаны!";
+  $("oktext").textContent = `${booking.name}, ждём вас: ${info(booking)}.`;
+  $("ok").showModal();
+  feedback($("send"));
+};
+$("close").onclick = () => $("ok").close();
+function openMy() {
+  save(booking);
+  $("newDate").min = today;
+  $("newDate").value = booking.date;
+  times("newDate", "newTime");
+  $("newTime").value = booking.time;
+  $("my").showModal();
+}
+$("myBtn").onclick = openMy;
+$("myClose").onclick = () => $("my").close();
+$("newDate").onchange = () => times("newDate", "newTime");
+$("moveBtn").onclick = () => {
+  const date = $("newDate").value, time = $("newTime").value;
+  if (!date || date < today || !time) { $("info").textContent = "Выберите свободные дату и время."; return; }
+  save({ ...booking, date, time });
+  $("my").close();
+  $("oktitle").textContent = "Запись перенесена";
+  $("oktext").textContent = `${booking.name}, ждём вас: ${info(booking)}.`;
+  $("ok").showModal();
+  feedback($("myBtn"));
+};
+document.querySelectorAll("[data-act]").forEach(x => x.onclick = () => {
+  if (x.dataset.act === "move") { $("ok").close(); openMy(); return; }
+  if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = "Точно отменить?"; return; }
+  $("ok").close();
+  $("my").close();
+  save(null);
+  $("done").textContent = "Запись отменена.";
+  $("done").scrollIntoView({block:"center"});
+});
+$("ok").onclose = () => save(booking);
+save(booking);
+function theme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").textContent = dark ? "Светлая тема" : "Тёмная тема";
+}
+$("theme").onclick = () => theme(document.documentElement.dataset.theme !== "dark");
+theme(matchMedia("(prefers-color-scheme: dark)").matches);
+show("m");
+masters();
+new IntersectionObserver(([x]) => $("bar").style.visibility = x.isIntersecting ? "hidden" : "").observe($("form"));
+times();
+</script>
+</body>
+</html>
