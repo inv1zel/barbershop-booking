@@ -73,6 +73,11 @@ input[type=date]{-webkit-appearance:none;appearance:none}
   #go{flex:none;padding:10px 12px}
 }
 @media(max-width:359px){li{gap:8px}li button{min-width:0}}
+li button.rev{display:block;min-width:0;border:0;background:none;color:var(--blue);padding:6px 0;text-decoration:underline}
+#revs{max-height:35vh;overflow:auto;text-align:left}
+#revs div{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#revForm{grid-template-columns:1fr;margin-top:16px;text-align:left}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--fg);border-radius:6px;padding:10px 16px;resize:vertical}
 </style>
 </head>
 <body>
@@ -123,6 +128,17 @@ input[type=date]{-webkit-appearance:none;appearance:none}
   </div>
   <div class="row"><button class="main" id="moveBtn">Перенести</button><button data-act="cancel">Отменить запись</button><button id="myClose">Закрыть</button></div>
 </dialog>
+<dialog id="rv" aria-labelledby="rvtitle">
+  <h2 id="rvtitle" style="margin:0 0 8px"></h2>
+  <div id="revs"></div>
+  <form id="revForm">
+    <label>Оценка<select id="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
+    <label>Имя<input id="rname" required maxlength="40"></label>
+    <label>Отзыв<textarea id="rtext" rows="3" required maxlength="300"></textarea></label>
+    <button class="main">Оставить отзыв</button>
+  </form>
+  <div class="row"><button id="rvClose">Закрыть</button></div>
+</dialog>
 <div id="bar" hidden><span id="picked" aria-live="polite"></span><button class="main" id="go"></button></div>
 <script>
 // Услуги: название, минуты, цена. Меняйте здесь.
@@ -144,7 +160,7 @@ $("service").prepend(new Option("Выберите стрижку", "", true, tru
 $("master").add(new Option("Выберите мастера", ""));
 const does = g => g === "mw" ? "мужские и женские стрижки" : "мужские стрижки";
 $("team").innerHTML = M.map(([n,e,g]) =>
-  `<li><span>${n}<small>Стаж ${e}, ${does(g)}</small></span><button data-m="${n}">Выбрать</button></li>`).join("");
+  `<li><span>${n}<small>Стаж ${e}, ${does(g)}</small><button class="rev" data-r="${n}"></button></span><button data-m="${n}">Выбрать</button></li>`).join("");
 // В списке только те мастера, кто делает выбранную стрижку.
 function masters() {
   const v = $("service").value;
@@ -159,7 +175,7 @@ function masters() {
 function mark() {
   const v = $("service").value, m = $("master").value;
   const fit = [...$("master").options].map(o => o.value);
-  document.querySelectorAll("li button").forEach(b => {
+  document.querySelectorAll("li button:not(.rev)").forEach(b => {
     const on = b.dataset.s ? b.dataset.s === v : b.dataset.m === m;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on);
@@ -273,6 +289,51 @@ document.querySelectorAll("[data-act]").forEach(x => x.onclick = () => {
 });
 $("ok").onclose = () => save(booking);
 save(booking);
+// Отзывы: примеры плюс то, что оставили в этом браузере.
+const demo = {
+  "Артём": [["Игорь",5,"Фейд сделал ровно, как на фото."],["Павел",5,"Быстро и аккуратно."]],
+  "Марина": [["Анна",5,"Отличное каре, приду ещё."],["Олег",4,"Всё хорошо, немного подождал."]],
+  "Денис": [["Кирилл",4,"Нормально подстриг, доволен."]]
+};
+let own = {};
+try { own = JSON.parse(localStorage.getItem("reviews")) || {}; } catch {}
+const all = m => [...(own[m] || []), ...demo[m].map(x => [...x, "пример"])];
+let who;
+function ratings() {
+  document.querySelectorAll(".rev").forEach(b => {
+    const l = all(b.dataset.r);
+    b.textContent = `★ ${(l.reduce((a, x) => a + x[1], 0) / l.length).toFixed(1)}, отзывов: ${l.length}`;
+  });
+}
+function reviews() {
+  $("revs").replaceChildren(...all(who).map(([n, st, text, tag]) => {
+    const d = document.createElement("div"), h = document.createElement("strong"), t = document.createElement("p");
+    h.textContent = `${"★".repeat(st)} ${n}${tag ? " (пример)" : ""}`;
+    t.textContent = text;
+    d.append(h, t);
+    return d;
+  }));
+}
+document.querySelectorAll(".rev").forEach(b => b.onclick = () => {
+  who = b.dataset.r;
+  $("rvtitle").textContent = `Отзывы: ${who}`;
+  $("revForm").reset();
+  reviews();
+  $("rv").showModal();
+});
+$("rvClose").onclick = () => $("rv").close();
+$("revForm").onsubmit = e => {
+  e.preventDefault();
+  const n = $("rname").value.trim(), text = $("rtext").value.trim();
+  if (!n || !text) return;
+  (own[who] ||= []).unshift([n, +$("stars").value, text]);
+  try { localStorage.setItem("reviews", JSON.stringify(own)); } catch {}
+  reviews(); ratings();
+  $("revForm").reset();
+  $("revs").scrollTop = 0;
+  feedback(e.submitter);
+};
+ratings();
 function theme(dark) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("theme").textContent = dark ? "☀️" : "🌙";
